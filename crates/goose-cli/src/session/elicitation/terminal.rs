@@ -130,8 +130,12 @@ pub(super) fn choose(
     // The use-dev-tty reader honors its poll timeout when stdin is nonblocking.
     let mut stdin = super::cancellable_stdin::Input::new(io::stdin().lock(), cancel)?;
     let mut previous_rows = 0;
+    // Screen readers follow the terminal cursor, so it rests on the selected
+    // option. This counts the rows from there to the end of the list.
+    let mut rows_below = 0;
 
     let choice = loop {
+        term.move_cursor_down(rows_below)?;
         if previous_rows > 0 {
             term.clear_last_lines(previous_rows)?;
         }
@@ -144,6 +148,8 @@ pub(super) fn choose(
             term.write_str(&format!("| {marker} {label}\r\n"))?;
         }
         previous_rows = rows;
+        rows_below = start + rows - selected;
+        term.move_cursor_up(rows_below)?;
 
         #[cfg(windows)]
         let key = input.next_key(cancel)?;
@@ -179,6 +185,7 @@ pub(super) fn choose(
             _ => {}
         }
     };
+    term.move_cursor_down(rows_below)?;
     #[cfg(unix)]
     if !input_closed()? {
         stdin.discard_terminal_input()?;
