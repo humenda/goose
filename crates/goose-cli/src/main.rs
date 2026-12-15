@@ -24,6 +24,12 @@ async fn run() -> Result<()> {
     #[cfg(feature = "online-model-meta")]
     goose::model_catalog::initialize();
 
+    cliclack::set_ascii_symbols(
+        goose::config::Config::global()
+            .get_param::<bool>("GOOSE_CLI_ASCII_SYMBOLS")
+            .unwrap_or(false),
+    );
+
     let result = cli().await;
 
     #[cfg(feature = "otel")]
